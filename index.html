@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alkali Hydroxide Chemistry Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--sur:#161b22;--sur2:#1c2128;
+  --bd:#30363d;--bd2:#21262d;
+  --tx:#e6edf3;--mu:#8b949e;--fa:#484f58;
+  --bl:#2f81f7;--gn:#3fb950;--am:#d29922;--co:#f85149;--pu:#bc8cff;
+  --lioh:#f7c948;--naoh:#3fb950;--koh:#2f81f7;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+  --r:6px;--rl:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-weight:300;min-height:100vh;line-height:1.6}
+
+header{
+  border-bottom:1px solid var(--bd);padding:14px 22px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  background:rgba(13,17,23,.94);backdrop-filter:blur(8px);
+}
+.h-left{display:flex;align-items:center;gap:12px}
+.logo{width:28px;height:28px;background:var(--bl);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:500;color:#fff;flex-shrink:0}
+.h-title{font-size:13px;font-weight:500;letter-spacing:-.01em}
+.h-sub{font-size:9px;color:var(--mu);font-family:var(--mono);margin-top:1px}
+.phase-pill{font-family:var(--mono);font-size:10px;padding:2px 9px;border-radius:20px;border:1px solid var(--bd);color:var(--mu);transition:all .3s}
+.phase-pill.liq{border-color:var(--bl);color:var(--bl)}
+.phase-pill.sup{border-color:var(--am);color:var(--am)}
+
+.layout{display:grid;grid-template-columns:272px 1fr;min-height:calc(100vh - 57px)}
+aside{border-right:1px solid var(--bd);padding:16px 14px;position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
+.s-sec{margin-bottom:20px}
+.s-lbl{font-family:var(--mono);font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:.09em;color:var(--fa);margin-bottom:9px}
+
+/* Electrolyte toggles */
+.toggle-group{display:flex;gap:6px;margin-bottom:4px}
+.etog{
+  flex:1;padding:6px 4px;border-radius:var(--r);border:1px solid var(--bd2);
+  background:var(--sur2);cursor:pointer;font-family:var(--mono);font-size:11px;
+  font-weight:500;color:var(--fa);text-align:center;transition:all .18s;
+  user-select:none;
+}
+.etog:hover{border-color:var(--bd);color:var(--mu)}
+.etog.on-lioh{border-color:var(--lioh);color:var(--lioh);background:rgba(247,201,72,.08)}
+.etog.on-naoh{border-color:var(--naoh);color:var(--naoh);background:rgba(63,185,80,.08)}
+.etog.on-koh {border-color:var(--koh); color:var(--koh); background:rgba(47,129,247,.08)}
+
+.ctrl{margin-bottom:12px}
+.ctrl-row{display:flex;justify-content:space-between;margin-bottom:4px}
+.ctrl-name{font-size:11px;color:var(--mu)}
+.ctrl-val{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--tx)}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--bd);border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--bl);cursor:pointer;transition:transform .1s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;border:none;background:var(--bl);cursor:pointer}
+
+/* Stat cards */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat{background:var(--sur2);border:1px solid var(--bd2);border-radius:var(--r);padding:8px 9px 6px}
+.stat-lbl{font-size:9px;color:var(--fa);font-family:var(--mono);margin-bottom:1px}
+.stat-vals{display:flex;flex-direction:column;gap:1px}
+.stat-row{display:flex;align-items:baseline;gap:4px}
+.stat-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.stat-num{font-size:12px;font-weight:500;font-family:var(--mono);line-height:1.2}
+.stat-unit{font-size:9px;color:var(--mu);margin-top:1px}
+
+.warn{background:rgba(210,153,34,.07);border:1px solid rgba(210,153,34,.25);border-radius:var(--r);padding:7px 9px;font-size:10px;color:var(--am);margin-top:7px;line-height:1.5;display:none}
+.src{font-size:9px;color:var(--fa);line-height:1.8;font-family:var(--mono)}
+
+/* Main */
+main{padding:16px 18px;overflow-x:hidden}
+.sec-title{font-family:var(--mono);font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--fa);margin:14px 0 9px;padding-bottom:4px;border-bottom:1px solid var(--bd2)}
+.sec-title:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--sur);border:1px solid var(--bd);border-radius:var(--rl);padding:13px;transition:border-color .2s}
+.card:hover{border-color:var(--fa)}
+.card-title{font-size:11px;font-weight:500;color:var(--tx);letter-spacing:-.01em}
+.card-sub{font-size:9px;color:var(--mu);margin-top:2px;font-family:var(--mono)}
+.card-head{margin-bottom:9px}
+.cw{position:relative;width:100%;height:185px}
+.leg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.li{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--mu);font-family:var(--mono)}
+.ls{width:14px;height:2px;border-radius:1px;flex-shrink:0}
+
+@media(max-width:880px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--bd)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <div class="logo" id="hdr-logo">AOH</div>
+    <div>
+      <div class="h-title">Alkali Hydroxide Chemistry Dashboard</div>
+      <div class="h-sub">LiOH &middot; NaOH &middot; KOH &nbsp;&mdash;&nbsp; pH &middot; pKw &middot; Solubility &middot; Electrochemistry &middot; Bubble Dynamics</div>
+    </div>
+  </div>
+  <div id="phase-pill" class="phase-pill liq">Compressed liquid</div>
+</header>
+
+<div class="layout">
+<aside>
+
+  <div class="s-sec">
+    <div class="s-lbl">Electrolytes</div>
+    <div class="toggle-group">
+      <div class="etog on-lioh" id="tog-LiOH" onclick="toggleEl('LiOH')">LiOH</div>
+      <div class="etog on-naoh" id="tog-NaOH" onclick="toggleEl('NaOH')">NaOH</div>
+      <div class="etog on-koh"  id="tog-KOH"  onclick="toggleEl('KOH')">KOH</div>
+    </div>
+    <div style="font-size:9px;color:var(--fa);font-family:var(--mono);margin-top:5px">Click to show/hide on all charts</div>
+  </div>
+
+  <div class="s-sec">
+    <div class="s-lbl">Shared inputs</div>
+    <div class="ctrl">
+      <div class="ctrl-row"><span class="ctrl-name">Temperature</span><span class="ctrl-val" id="v-T">80 &deg;C</span></div>
+      <input type="range" id="s-T" min="0" max="400" step="1" value="80">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row"><span class="ctrl-name">Pressure</span><span class="ctrl-val" id="v-P">30 bar</span></div>
+      <input type="range" id="s-P" min="1" max="230" step="1" value="30">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row"><span class="ctrl-name">Concentration</span><span class="ctrl-val" id="v-C">6.0 M</span></div>
+      <input type="range" id="s-C" min="0.1" max="12" step="0.1" value="6">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-row"><span class="ctrl-name">Supersaturation</span><span class="ctrl-val" id="v-S">3.0&times;</span></div>
+      <input type="range" id="s-S" min="1.1" max="10" step="0.1" value="3">
+    </div>
+  </div>
+
+  <div class="s-sec">
+    <div class="s-lbl">At selected conditions</div>
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="stat-lbl">pH</div>
+        <div class="stat-vals" id="sv-pH"></div>
+        <div class="stat-unit">activity-corrected</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">pKw (shared)</div>
+        <div class="stat-vals"><div class="stat-row"><span class="stat-num" id="sv-pKw" style="color:var(--tx)">—</span></div></div>
+        <div class="stat-unit">neutral = pKw/2</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Solubility</div>
+        <div class="stat-vals" id="sv-sol"></div>
+        <div class="stat-unit">g / 100 mL</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">E cell (min)</div>
+        <div class="stat-vals" id="sv-Ec"></div>
+        <div class="stat-unit">V thermodynamic</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">H&#8322; bubble dia.</div>
+        <div class="stat-vals" id="sv-db"></div>
+        <div class="stat-unit">&micro;m (Fritz)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">r nucleation</div>
+        <div class="stat-vals" id="sv-rc"></div>
+        <div class="stat-unit">nm critical</div>
+      </div>
+    </div>
+    <div id="warn" class="warn"></div>
+  </div>
+
+  <div class="s-sec">
+    <div class="s-lbl">Electrolyte properties</div>
+    <div style="font-size:9px;color:var(--fa);line-height:1.8;font-family:var(--mono)">
+      <span style="color:var(--lioh)">LiOH</span> Mw=23.95 &middot; Sechenov k=0.021<br>
+      <span style="color:var(--naoh)">NaOH</span> Mw=40.00 &middot; Sechenov k=0.022<br>
+      <span style="color:var(--koh)"> KOH &nbsp;</span> Mw=56.10 &middot; Sechenov k=0.019<br>
+      <br>
+      pKw: Marshall &amp; Franck (1981)<br>
+      Density: IAPWS-95 / Peng-Robinson<br>
+      Activity: Davies equation<br>
+      E&deg;(T): LeRoy et al. (1980)<br>
+      Bubbles: Fritz (1935) correlation<br>
+      &sigma;: Weissenborn &amp; Pugh (1996)
+    </div>
+  </div>
+
+</aside>
+
+<main>
+
+  <div class="sec-title">Thermodynamics &mdash; vs temperature at selected pressure &amp; concentration</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">pH</div><div class="card-sub">0&ndash;400 &deg;C &middot; selected P and concentration</div></div>
+      <div class="cw"><canvas id="c-pH"></canvas></div>
+      <div class="leg" id="lg-pH"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">pKw &mdash; water ion product</div><div class="card-sub">Density-dependent (shared across electrolytes) &middot; selected P vs 1 bar</div></div>
+      <div class="cw"><canvas id="c-pKw"></canvas></div>
+      <div class="leg">
+        <span class="li"><span class="ls" style="background:#2f81f7"></span>selected P</span>
+        <span class="li"><span class="ls" style="background:#484f58"></span>1 bar ref</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">KOH / NaOH / LiOH solubility</div><div class="card-sub">g / 100 mL &middot; LiOH is far less soluble</div></div>
+      <div class="cw"><canvas id="c-sol"></canvas></div>
+      <div class="leg" id="lg-sol"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Water density</div><div class="card-sub">kg/m&sup3; &middot; drives pKw and bubble buoyancy (shared)</div></div>
+      <div class="cw"><canvas id="c-rho"></canvas></div>
+      <div class="leg"><span class="li"><span class="ls" style="background:#3fb950"></span>density at selected P</span></div>
+    </div>
+
+  </div>
+
+  <div class="sec-title">Electrochemistry &mdash; HER, OER and gas solubility</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Equilibrium cell voltage vs temperature</div><div class="card-sub">Thermodynamic minimum &middot; no overpotential</div></div>
+      <div class="cw"><canvas id="c-Ec-T"></canvas></div>
+      <div class="leg" id="lg-Ec-T"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Cell voltage vs pressure (at selected T)</div><div class="card-sub">Nernst penalty from compressed gas products</div></div>
+      <div class="cw"><canvas id="c-Ec-P"></canvas></div>
+      <div class="leg" id="lg-Ec-P"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">HER and OER potentials vs temperature</div><div class="card-sub">vs SHE &middot; solid = HER, dashed = OER</div></div>
+      <div class="cw"><canvas id="c-her-oer"></canvas></div>
+      <div class="leg" id="lg-her-oer"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">H&#8322; and O&#8322; solubility in solution</div><div class="card-sub">mmol/L &middot; solid = H&#8322;, dashed = O&#8322;</div></div>
+      <div class="cw"><canvas id="c-gassol"></canvas></div>
+      <div class="leg" id="lg-gassol"></div>
+    </div>
+
+  </div>
+
+  <div class="sec-title">Bubble dynamics &mdash; nucleation and detachment</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">H&#8322; detachment diameter vs temperature</div><div class="card-sub">Fritz correlation &middot; contact angle 40&deg;</div></div>
+      <div class="cw"><canvas id="c-db-T"></canvas></div>
+      <div class="leg" id="lg-db-T"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">H&#8322; detachment diameter vs pressure</div><div class="card-sub">At selected temperature</div></div>
+      <div class="cw"><canvas id="c-db-P"></canvas></div>
+      <div class="leg" id="lg-db-P"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Critical nucleation radius vs temperature</div><div class="card-sub">Young-Laplace &middot; selected P and supersaturation</div></div>
+      <div class="cw"><canvas id="c-rc"></canvas></div>
+      <div class="leg" id="lg-rc"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Surface tension vs temperature</div><div class="card-sub">Solution vs pure water &middot; Li&gt;Na&gt;K raising effect</div></div>
+      <div class="cw"><canvas id="c-sigma"></canvas></div>
+      <div class="leg" id="lg-sigma"></div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<script>
+// ── Electrolyte definitions ────────────────────────────────
+// Each electrolyte has per-species properties for:
+//   Mw: molar mass g/mol
+//   ks_H2, ks_O2: Sechenov salting-out constants (L/mol)
+//   sig_k1, sig_k2: surface tension correction coefficients
+//   sol_pts: solubility data points [T°C, g/100mL]
+//   color, dash: chart styling
+const ELS = {
+  LiOH: {
+    label: 'LiOH', Mw: 23.95,
+    ks_H2: 0.021, ks_O2: 0.023,
+    // LiOH raises surface tension more than NaOH/KOH (stronger hydration of Li+)
+    sig_k1: (T) => 0.019 - 0.00005*T, sig_k2: -0.0006,
+    // LiOH solubility is much lower and has a solubility maximum around 60-80°C
+    sol_pts: [[0,11.5],[20,12.5],[40,12.9],[60,13.1],[80,12.7],[100,12.1],[150,10.2],[200,8.5],[300,6.0],[400,5.0]],
+    color: '#f7c948', dash: [],
+  },
+  NaOH: {
+    label: 'NaOH', Mw: 40.00,
+    ks_H2: 0.022, ks_O2: 0.024,
+    // NaOH surface tension effect intermediate between LiOH and KOH
+    sig_k1: (T) => 0.016 - 0.000045*T, sig_k2: -0.00055,
+    // NaOH solubility: 109 g/100mL at 20°C, rises steeply
+    sol_pts: [[0,42],[20,109],[40,129],[60,148],[80,174],[100,347],[120,445],[150,445],[200,445],[300,445],[400,445]],
+    color: '#3fb950', dash: [],
+  },
+  KOH: {
+    label: 'KOH', Mw: 56.10,
+    ks_H2: 0.019, ks_O2: 0.021,
+    sig_k1: (T) => 0.014 - 0.00004*T, sig_k2: -0.0005,
+    sol_pts: [[0,97],[20,112],[40,128],[60,145],[80,164],[100,178],[150,220],[200,270],[300,360],[374,420],[400,430]],
+    color: '#2f81f7', dash: [],
+  }
+};
+const EL_KEYS = ['LiOH','NaOH','KOH'];
+let ACTIVE = {LiOH:true, NaOH:true, KOH:true};
+
+// ── Constants ──────────────────────────────────────────────
+const FC=96485, RC=8.314, GG=9.81, D2R=Math.PI/180;
+const TEMPS=Array.from({length:81},(_,i)=>i*5);
+const PRESS=Array.from({length:46},(_,i)=>i*5+1);
+const H2g={Tc:33.2, Pc:13.0e5, omega:-0.219, Mw:2.016};
+const O2g={Tc:154.6,Pc:50.4e5, omega:0.022,  Mw:32.0};
+const THETA=40;
+
+// ── Water physics (shared) ─────────────────────────────────
+function Psat(T){
+  const Tc=647.096,Tk=T+273.15;
+  if(Tk>=Tc)return 220.64;
+  const th=Tk+(-0.23855557567849/(Tk-650.17534844));
+  const A=th*th+1167.0521452767*th-724213.16703206;
+  const B=-17.073846940092*th*th+12020.82470247*th-3232555.0322333;
+  const C=14.91510861353*th*th-4823.2657361591*th+405113.40542057;
+  const d=Math.sqrt(Math.max(0,B*B-4*A*C));
+  return Math.max(0.006,Math.min(220.64,Math.pow(2*C/(-B+d),4)*10));  // *10: formula returns MPa, convert to bar
+}
+function rho0(T){
+  if(T<=100)return 999.842-0.006*T-0.003711*T*T+1.06e-5*T*T*T-1.2e-8*T*T*T*T;
+  const p=[[100,958.4],[120,943.1],[140,926.1],[160,907.4],[180,887],[200,864.7],[220,840.3],[240,813.6],[260,784],[280,750],[300,712.5],[320,668],[340,610.5],[360,528],[374,322]];
+  for(let i=1;i<p.length;i++){if(T<=p[i][0]){const[t0,r0]=p[i-1],[t1,r1]=p[i];return r0+(r1-r0)*(T-t0)/(t1-t0);}}
+  return 322;
+}
+function kappa(T){if(T<50)return 4.5e-10;if(T<100)return 4.4e-10;if(T<200)return 5.5e-10+(T-100)*2e-12;if(T<300)return 7.5e-10+(T-200)*8e-12;return 1.5e-9+(T-300)*5e-11;}
+function PR(T,P,Tc,Pc,om,Mw,preferDense){
+  const Rg=8314/Mw,Tk=T+273.15,Pp=P*1e5,tr=Tk/Tc;
+  const kp=0.37464+1.54226*om-0.26992*om*om;
+  const al=Math.pow(1+kp*(1-Math.sqrt(tr)),2);
+  const a=0.45724*al*Rg*Rg*Tc*Tc/Pc,b=0.07780*Rg*Tc/Pc;
+  function solve(V0){
+    let V=V0;
+    for(let i=0;i<200;i++){
+      const f=Pp-Rg*Tk/(V-b)+a/(V*(V+b));
+      const df=Rg*Tk/Math.pow(V-b,2)-a*(2*V+b)/(V*V*Math.pow(V+b,2));
+      const dV=-f/df; V=Math.max(b*1.001,V+dV);
+      if(Math.abs(dV/V)<1e-10)break;
+    }
+    return V;
+  }
+  const Vgas=solve(Rg*Tk/Pp);
+  const Vliq=solve(b*1.5);
+  // For water (preferDense=true) always take the denser root — correct for compressed/supercritical states
+  return Math.max(0.01, preferDense ? Math.max(1/Vgas,1/Vliq) : 1/Vgas);
+}
+function wRho(T,P){
+  const ps=Psat(T);
+  if(T<374.14&&P>=ps){
+    // Compressed liquid.
+    // Pressure reference corrected: compress from Psat(T) to P, not from 1 bar.
+    const rhoIAPWS=rho0(T)*(1+kappa(T)*(P-ps)*1e5);
+    if(T<=320) return rhoIAPWS;
+    // 320-374C: blend IAPWS with PR dense root for near-critical accuracy.
+    const rhoPR=PR(T,P,647.096,220.64e5,0.345,18.015,true);
+    const frac=Math.min(1,(T-320)/54);
+    return rhoIAPWS*(1-frac)+rhoPR*frac;
+  }
+  // Supercritical or steam: Peng-Robinson dense root
+  return PR(T,P,647.096,220.64e5,0.345,18.015,true);
+}
+function gRho(T,P,g){return PR(T,P,g.Tc,g.Pc,g.omega,g.Mw,false);}
+function pKw(T,rho){
+  const Tk=T+273.15,r=Math.max(0.001,rho/1000);
+  const A=-4.098,B=-3245.2,C=2.2362e5,D=-3.984e7,E=13.957,FF=-1262.3,GGG=8.5641e5;
+  return -(A+B/Tk+C/(Tk*Tk)+D/(Tk*Tk*Tk)+(E+FF/Tk+GGG/(Tk*Tk))*Math.log10(r));
+}
+
+// ── Per-electrolyte physics ────────────────────────────────
+function gam(c,T){
+  // Davies equation — same A(T) for all 1:1 electrolytes
+  const s=Math.sqrt(c),A=0.509+0.003*(T-25)/100;
+  return Math.pow(10,-A*(s/(1+s)-0.3*c));
+}
+function calcPH(el,c,T,P){
+  const rho=wRho(T,P),pk=pKw(T,rho),aOH=c*gam(c,T);
+  if(!isFinite(aOH)||aOH<=0)return pk;
+  const v=pk+Math.log10(aOH);return isFinite(v)?v:pk;
+}
+function calcSol(el,T){
+  const pts=el.sol_pts;
+  for(let i=1;i<pts.length;i++){
+    if(T<=pts[i][0]){const[t0,r0]=pts[i-1],[t1,r1]=pts[i];return r0+(r1-r0)*(T-t0)/(t1-t0);}
+  }
+  return pts[pts.length-1][1];
+}
+function solRho(el,T,P,c){return wRho(T,P)+c*el.Mw*(1-c*0.003);}
+function Estd(T){const Tk=T+273.15;return -(-285830-163.2*Tk)/(2*FC);}
+function Ecell(el,T,P,c){
+  const Tk=T+273.15,pw=Math.min(Psat(T),P)*0.1;
+  const pH2=Math.max(0.01,(P-pw)/2)*0.1,pO2=Math.max(0.01,(P-pw)/4)*0.1;
+  return Estd(T)+(RC*Tk/(2*FC))*Math.log(pH2*Math.sqrt(pO2));
+}
+function Eher(el,T,P,c){
+  const Tk=T+273.15,pw=Math.min(Psat(T),P)*0.1,pH2=Math.max(0.01,(P-pw)/2)*0.1;
+  return -(RC*Tk/FC)*Math.log(10)*calcPH(el,c,T,P)+(RC*Tk/(2*FC))*Math.log(pH2);
+}
+function Eoer(el,T,P,c){
+  const Tk=T+273.15,E0=1.229-8.5e-4*(Tk-298.15);
+  const pw=Math.min(Psat(T),P)*0.1,pO2=Math.max(0.01,(P-pw)/4)*0.1;
+  return E0-(RC*Tk/FC)*Math.log(10)*calcPH(el,c,T,P)+(RC*Tk/(4*FC))*Math.log(pO2);
+}
+function h2sol(el,T,P,c){
+  const Tk=T+273.15,kH=7.8e-4*Math.exp(-500*(1/Tk-1/298.15));
+  return Math.max(0,kH*Math.max(0.01,P-Psat(T))/10*Math.exp(-el.ks_H2*c)*1000);
+}
+function o2sol(el,T,P,c){
+  const Tk=T+273.15,kH=1.3e-3*Math.exp(-1700*(1/Tk-1/298.15));
+  return Math.max(0,kH*Math.max(0.01,P-Psat(T))/10*Math.exp(-el.ks_O2*c)*1000);
+}
+function sigW(T){const Tc=647.096,tau=1-(T+273.15)/Tc;return tau<=0?0:0.2358*Math.pow(tau,1.256)*(1-0.625*tau);}
+function sigEl(el,T,c){
+  const sw=sigW(T);if(sw<=0)return 0;
+  return sw*Math.max(0.6,Math.min(1.4,1+el.sig_k1(T)*c+el.sig_k2*c*c));
+}
+function fritz(el,T,P,c){
+  const sig=sigEl(el,T,c),rL=solRho(el,T,P,c),rG=gRho(T,P,H2g),dr=Math.max(1,rL-rG);
+  return Math.max(1e-7,0.0208*THETA*D2R*Math.sqrt(sig/(GG*dr)))*1e6;
+}
+function fritzP(el,T,P,c){
+  const sig=sigEl(el,T,c),rL=solRho(el,T,P,c),rG=gRho(T,P,H2g),dr=Math.max(1,rL-rG);
+  return Math.max(1e-7,0.0208*THETA*D2R*Math.sqrt(sig/(GG*dr)))*1e6;
+}
+function rcrit(el,T,P,c,S){
+  const sig=sigEl(el,T,c),dP=(S-1)*P*1e5;
+  return dP<=0?9999:(2*sig/dP)*1e9;
+}
+function phase(T,P){if(T>=374.14)return'sup';return P>=Psat(T)?'liq':'stm';}
+
+// ── Toggle ─────────────────────────────────────────────────
+function toggleEl(key){
+  const active=Object.values(ACTIVE).filter(Boolean).length;
+  if(ACTIVE[key]&&active===1)return; // keep at least one on
+  ACTIVE[key]=!ACTIVE[key];
+  const el=document.getElementById('tog-'+key);
+  if(ACTIVE[key]) el.className='etog on-'+key.toLowerCase();
+  else el.className='etog';
+  go();
+}
+
+// ── Chart helpers ──────────────────────────────────────────
+const GC='rgba(255,255,255,0.04)',TC='#484f58';
+const TTP={backgroundColor:'#1c2128',borderColor:'#30363d',borderWidth:1,
+  titleColor:'#8b949e',bodyColor:'#e6edf3',
+  titleFont:{family:"'IBM Plex Mono'"},bodyFont:{family:"'IBM Plex Mono'"}};
+function bOpt(xl,yl,x0,x1){
+  return{responsive:true,maintainAspectRatio:false,animation:{duration:120},
+    plugins:{legend:{display:false},tooltip:TTP},
+    scales:{
+      x:{type:'linear',min:x0,max:x1,grid:{color:GC},ticks:{color:TC,font:{size:9,family:"'IBM Plex Mono'"},maxTicksLimit:9},title:{display:true,text:xl,color:TC,font:{size:9,family:"'IBM Plex Mono'"}}},
+      y:{grid:{color:GC},ticks:{color:TC,font:{size:9,family:"'IBM Plex Mono'"}},title:{display:true,text:yl,color:TC,font:{size:9,family:"'IBM Plex Mono'"}}}
+    }};
+}
+function yMin(o,m){o.scales.y.min=m;return o;}
+function yRange(o,a,b){o.scales.y.min=a;o.scales.y.max=b;return o;}
+function ds(data,col,opts={}){return{data,borderColor:col,borderWidth:1.8,pointRadius:0,fill:false,tension:0.3,spanGaps:false,...opts};}
+function dsF(data,col,opts={}){return{data,borderColor:col,backgroundColor:col+'15',borderWidth:1.8,pointRadius:0,fill:true,tension:0.3,spanGaps:false,...opts};}
+
+let CH={};
+function mk(id,cfg){if(CH[id])CH[id].destroy();CH[id]=new Chart(document.getElementById(id),cfg);}
+
+// Build legend HTML for a set of active electrolytes
+function legHTML(items){
+  // items: [{label,color,dash,suffix}]
+  return items.filter(it=>it).map(it=>{
+    const style=it.dash&&it.dash.length?
+      `width:14px;height:0;border-top:2px dashed ${it.color};flex-shrink:0;margin-top:5px`:
+      `background:${it.color}`;
+    return `<span class="li"><span class="ls" style="${style}"></span>${it.label}${it.suffix||''}</span>`;
+  }).join('');
+}
+function setLeg(id,items){document.getElementById(id).innerHTML=legHTML(items);}
+
+// ── Main render ─────────────────────────────────────────────
+function render(){
+  const T=+document.getElementById('s-T').value;
+  const P=+document.getElementById('s-P').value;
+  const c=+document.getElementById('s-C').value;
+  const S=+document.getElementById('s-S').value;
+
+  document.getElementById('v-T').textContent=T.toFixed(0)+' \xb0C';
+  document.getElementById('v-P').textContent=P.toFixed(0)+' bar';
+  document.getElementById('v-C').textContent=c.toFixed(1)+' M';
+  document.getElementById('v-S').textContent=S.toFixed(1)+'\xd7';
+
+  const ph=phase(T,P);
+  const pill=document.getElementById('phase-pill');
+  pill.textContent=ph==='sup'?'Supercritical fluid':ph==='stm'?'Steam / vapour':'Compressed liquid';
+  pill.className='phase-pill '+(ph==='liq'?'liq':'sup');
+
+  const rho=wRho(T,P),pk=pKw(T,rho);
+  document.getElementById('sv-pKw').textContent=pk.toFixed(2);
+
+  // Stat cards per electrolyte
+  function statRows(id,fn){
+    document.getElementById(id).innerHTML=EL_KEYS.filter(k=>ACTIVE[k]).map(k=>{
+      const el=ELS[k],v=fn(el);
+      return `<div class="stat-row"><span class="stat-dot" style="background:${el.color}"></span><span class="stat-num" style="color:${el.color}">${v}</span></div>`;
+    }).join('');
+  }
+  statRows('sv-pH', el=>calcPH(el,c,T,P).toFixed(2));
+  statRows('sv-sol',el=>calcSol(el,T).toFixed(0));
+  statRows('sv-Ec', el=>Ecell(el,T,P,c).toFixed(3)+' V');
+  statRows('sv-db', el=>fritz(el,T,P,c).toFixed(1));
+  statRows('sv-rc', el=>{const v=rcrit(el,T,P,c,S);return v>5000?'>5000':v.toFixed(1);});
+
+  const w=document.getElementById('warn');
+  if(ph==='sup'){w.style.display='block';w.textContent='Supercritical region: pKw uncertainty \xb10.5\u20131 unit. Solubility data sparse above 300\xb0C.';}
+  else if(ph==='stm'){w.style.display='block';w.textContent='Steam/vapour phase at these conditions.';}
+  else w.style.display='none';
+
+  // Active electrolytes list
+  const AEL=EL_KEYS.filter(k=>ACTIVE[k]).map(k=>ELS[k]);
+
+  // ── Precompute all arrays ─────────────────────────────────
+  const rhoT  =TEMPS.map(t=>wRho(t,P));
+  const pkwT  =TEMPS.map((t,i)=>pKw(t,rhoT[i]));
+  const pkw1T =TEMPS.map(t=>pKw(t,wRho(t,1)));
+  const neutT =pkwT.map(k=>+(k/2).toFixed(3));
+
+  // Per-electrolyte data
+  const phT   ={}; const solMT={}; const solET={}; const ecT={}; const ecPP={}; const herT={}; const oerT={};
+  const h2sT  ={}; const o2sT={}; const dbTT={}; const dbPP={}; const rcTT={}; const sigKT={};
+  for(const el of AEL){
+    const k=el.label;
+    phT[k]  =TEMPS.map(t=>{const v=calcPH(el,c,t,P);return isFinite(v)?+v.toFixed(3):null;});
+    solMT[k]=TEMPS.map(t=>t<=300?+calcSol(el,t).toFixed(1):null);
+    solET[k]=TEMPS.map(t=>t>=300?+calcSol(el,t).toFixed(1):null);
+    ecT[k]  =TEMPS.map(t=>+Ecell(el,t,P,c).toFixed(4));
+    ecPP[k] =PRESS.map(p=>+Ecell(el,T,p,c).toFixed(4));
+    herT[k] =TEMPS.map(t=>+Eher(el,t,P,c).toFixed(4));
+    oerT[k] =TEMPS.map(t=>+Eoer(el,t,P,c).toFixed(4));
+    h2sT[k] =TEMPS.map(t=>+h2sol(el,t,P,c).toFixed(4));
+    o2sT[k] =TEMPS.map(t=>+o2sol(el,t,P,c).toFixed(4));
+    dbTT[k] =TEMPS.map(t=>+fritz(el,t,P,c).toFixed(2));
+    dbPP[k] =PRESS.map(p=>+fritzP(el,T,p,c).toFixed(2));
+    rcTT[k] =TEMPS.map(t=>{const v=rcrit(el,t,P,c,S);return v>5000?null:+v.toFixed(2);});
+    sigKT[k]=TEMPS.map(t=>+(sigEl(el,t,c)*1000).toFixed(3));
+  }
+  const sigWT=TEMPS.map(t=>+(sigW(t)*1000).toFixed(3));
+
+  // Dynamic y ranges
+  const allPH=[...neutT,...Object.values(phT).flat()].filter(isFinite);
+  const phMin=Math.max(0,Math.floor(Math.min(...allPH)-0.5));
+  const phMax=Math.ceil(Math.max(...allPH)+0.5);
+
+  // ── Build chart datasets ──────────────────────────────────
+  const pHsets=[...AEL.map(el=>ds(phT[el.label],el.color)),ds(neutT,'#484f58',{borderDash:[5,4],label:'neutral'})];
+  const solSets=[...AEL.map(el=>ds(solMT[el.label],el.color)),...AEL.map(el=>ds(solET[el.label],el.color,{borderDash:[5,3]}))];
+  const ecTsets=[...AEL.map(el=>ds(ecT[el.label],el.color)),ds(TEMPS.map(()=>1.229),'#484f58',{borderDash:[5,4]})];
+  const ecPsets=AEL.map(el=>dsF(ecPP[el.label],el.color));
+  const herOerSets=[...AEL.map(el=>ds(herT[el.label],el.color)),...AEL.map(el=>ds(oerT[el.label],el.color,{borderDash:[4,3]}))];
+  const gassets=[...AEL.map(el=>ds(h2sT[el.label],el.color)),...AEL.map(el=>ds(o2sT[el.label],el.color,{borderDash:[4,3]}))];
+  const dbTsets=AEL.map(el=>ds(dbTT[el.label],el.color));
+  const dbPsets=AEL.map(el=>ds(dbPP[el.label],el.color));
+  const rcsets=AEL.map(el=>dsF(rcTT[el.label],el.color));
+  const sigsets=[...AEL.map(el=>ds(sigKT[el.label],el.color)),ds(sigWT,'#484f58',{borderDash:[5,4]})];
+
+  // ── Render charts ─────────────────────────────────────────
+  mk('c-pH',  {type:'line',data:{labels:TEMPS,datasets:pHsets},  options:yRange(bOpt('Temperature (\xb0C)','pH',0,400),phMin,phMax)});
+  mk('c-pKw', {type:'line',data:{labels:TEMPS,datasets:[ds(pkwT.map(v=>+v.toFixed(3)),'#2f81f7'),ds(pkw1T.map(v=>+v.toFixed(3)),'#484f58',{borderDash:[5,4]})]},options:bOpt('Temperature (\xb0C)','pKw',0,400)});
+  mk('c-sol', {type:'line',data:{labels:TEMPS,datasets:solSets}, options:yMin(bOpt('Temperature (\xb0C)','g/100mL',0,400),0)});
+  mk('c-rho', {type:'line',data:{labels:TEMPS,datasets:[dsF(rhoT.map(v=>Math.round(v)),'#3fb950')]},options:yMin(bOpt('Temperature (\xb0C)','kg/m\xb3',0,400),0)});
+  mk('c-Ec-T',{type:'line',data:{labels:TEMPS,datasets:ecTsets}, options:yRange(bOpt('Temperature (\xb0C)','V',0,400),0.8,1.5)});
+  mk('c-Ec-P',{type:'line',data:{labels:PRESS,datasets:ecPsets}, options:bOpt('Pressure (bar)','V',1,230)});
+  mk('c-her-oer',{type:'line',data:{labels:TEMPS,datasets:herOerSets},options:bOpt('Temperature (\xb0C)','V vs SHE',0,400)});
+  mk('c-gassol', {type:'line',data:{labels:TEMPS,datasets:gassets},   options:yMin(bOpt('Temperature (\xb0C)','mmol/L',0,400),0)});
+  mk('c-db-T',{type:'line',data:{labels:TEMPS,datasets:dbTsets}, options:yMin(bOpt('Temperature (\xb0C)','\xb5m',0,400),0)});
+  mk('c-db-P',{type:'line',data:{labels:PRESS,datasets:dbPsets}, options:yMin(bOpt('Pressure (bar)','\xb5m',1,230),0)});
+  mk('c-rc',  {type:'line',data:{labels:TEMPS,datasets:rcsets},  options:yMin(bOpt('Temperature (\xb0C)','nm',0,400),0)});
+  mk('c-sigma',{type:'line',data:{labels:TEMPS,datasets:sigsets},options:yMin(bOpt('Temperature (\xb0C)','mN/m',0,400),0)});
+
+  // ── Legends ──────────────────────────────────────────────
+  setLeg('lg-pH',    [...AEL.map(el=>({label:el.label,color:el.color})),{label:'neutral',color:'#484f58',dash:[1]}]);
+  setLeg('lg-sol',   [...AEL.map(el=>({label:el.label+' meas.',color:el.color})),...AEL.map(el=>({label:el.label+' extrap.',color:el.color,dash:[1]}))]);
+  setLeg('lg-Ec-T',  [...AEL.map(el=>({label:el.label,color:el.color})),{label:'1.229V ref',color:'#484f58',dash:[1]}]);
+  setLeg('lg-Ec-P',  AEL.map(el=>({label:el.label,color:el.color})));
+  setLeg('lg-her-oer',[...AEL.map(el=>({label:el.label+' HER',color:el.color})),...AEL.map(el=>({label:el.label+' OER',color:el.color,dash:[1]}))]);
+  setLeg('lg-gassol',[...AEL.map(el=>({label:el.label+' H2',color:el.color})),...AEL.map(el=>({label:el.label+' O2',color:el.color,dash:[1]}))]);
+  setLeg('lg-db-T',  AEL.map(el=>({label:el.label,color:el.color})));
+  setLeg('lg-db-P',  AEL.map(el=>({label:el.label,color:el.color})));
+  setLeg('lg-rc',    AEL.map(el=>({label:el.label,color:el.color})));
+  setLeg('lg-sigma', [...AEL.map(el=>({label:el.label,color:el.color})),{label:'pure H2O',color:'#484f58',dash:[1]}]);
+}
+
+let tmr;
+function go(){clearTimeout(tmr);tmr=setTimeout(render,70);}
+['s-T','s-P','s-C','s-S'].forEach(id=>document.getElementById(id).addEventListener('input',go));
+render();
+</script>
+</body>
+</html>
